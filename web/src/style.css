@@ -1,6 +1,5 @@
 @import "tailwindcss" source(none);
 @import "./theme.css";
-@import "./admin-legacy.css";
 @source "../index.html";
 @source "./";
 

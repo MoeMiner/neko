@@ -209,9 +209,7 @@ function Library({ admin }) {
         </main>
       ) : route.page === "admin" ? (
         <Suspense fallback={<Loading />}>
-          <div className="admin-legacy mx-auto max-w-screen-2xl px-4 pb-10 md:px-8">
-            <Admin {...props} Cover={Cover} />
-          </div>
+          <Admin {...props} Cover={Cover} page={route.value} />
         </Suspense>
       ) : current ? (
         <Watch key={current.id} video={current} {...props} />

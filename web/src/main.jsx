@@ -132,11 +132,13 @@ function Library({ admin }) {
     }
   });
   function update(key, id) {
-    const next = toggle(lists, key, id);
-    store(next);
     try {
+      const current = readLists(localStorage.getItem("neko"));
+      const next = toggle(current, key, id);
       localStorage.setItem("neko", JSON.stringify(next));
+      store(next);
     } catch {
+      store(toggle(lists, key, id));
       fail("浏览器禁止本地存储");
     }
   }
@@ -162,7 +164,7 @@ function Library({ admin }) {
         event.storageArea === localStorage &&
         (event.key === "neko" || event.key === null)
       )
-        store(readLists(event.newValue));
+        store(readLists(localStorage.getItem("neko")));
     }
     window.addEventListener("storage", syncLists);
     window.addEventListener("hashchange", change);

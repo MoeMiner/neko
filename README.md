@@ -4,7 +4,7 @@
 
 ## 部署
 
-需要 Node.js 22.12+（推荐 24）与 Docker Compose v2。先在仓库根目录创建 `.env`，填入四个独立的非空值。
+部署主机只需要 Docker 和 Docker Compose v2。仓库已包含前端静态资源和 WASM。先在仓库根目录创建 `.env`，填入四个独立的非空值。
 
 ```dotenv
 USER_PASSWORD=
@@ -18,19 +18,27 @@ SECURE_COOKIE=false
 TRUSTED_PROXY_IP=
 ```
 
-在宿主机执行以下命令。前端构建会同时生成 WASM。更新前端时重复这三步。
+首次部署或拉取更新后，在仓库根目录执行以下命令。
 
 ```sh
-npm --prefix web ci
-npm --prefix web run build
 docker compose up -d --build
 ```
 
 打开 http://localhost:8080 。默认只在本机发布端口，通过 NEKO_BIND 可指定绑定地址。修改 NEKO_PORT 可更换宿主端口。容器内固定监听 8080，命名卷 neko-data 挂载到 /app/data。容器使用非 root 用户和只读根文件系统。备份时停止服务并复制整个数据卷，同时另行保存视频目录与 VIDEO_KEY。
 
-直接运行后端需要 Go 1.26.4+。先完成前端构建，将上面的密码和密钥导出为环境变量，然后在根目录运行 `go run .`。使用 `go test ./...` 执行测试。
+直接运行后端需要 Go 1.26.4+。将上面的密码和密钥导出为环境变量，然后在根目录运行 `go run .`。使用 `go test ./...` 执行测试。
 
 对外提供服务时使用 HTTPS，设置 SECURE_COOKIE=true。如果使用反向代理，将 TRUSTED_PROXY_IP 设为 Go 实际看到的直接代理 IP，并由代理用客户端地址**覆盖** X-Real-IP。默认按 TCP 来源地址限流。
+
+## 前端开发
+
+修改前端后，在开发机使用 Node.js 24 从仓库根目录执行以下命令，将 `web/dist` 的新增、更新和删除与源码一起提交。CI 会重新构建并检查产物是否同步。
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+git add -A web/dist
+```
 
 ## 链接预览
 

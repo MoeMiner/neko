@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="coral" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#ff7750"/>
+      <stop offset=".55" stop-color="#ff4255"/>
+      <stop offset="1" stop-color="#ec204b"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#coral)" d="M7 54 10 16Q11 3 23 10L48 26Q64 23 80 26L105 10Q117 3 118 16L121 54C136 102 112 119 64 119S-8 102 7 54Z"/>
+  <path fill="#fff" d="M47 51Q47 42 55 46L88 65Q96 70 88 75L55 94Q47 98 47 89Z"/>
+  <path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" d="m16 72 12 2m-11 13 11-3m84-12-10 2m9 13-9-3"/>
+</svg>

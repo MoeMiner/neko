@@ -1,0 +1,42 @@
+@custom-variant dark (&:is(.dark *));
+@theme {
+  --color-background: #0f0f0f;
+  --color-foreground: #f5f5f5;
+  --color-card: #1b1b1b;
+  --color-card-foreground: #fff;
+  --color-popover: #212121;
+  --color-popover-foreground: #fff;
+  --color-primary: #ff4255;
+  --color-primary-foreground: white;
+  --color-secondary: #272727;
+  --color-secondary-foreground: #fafafa;
+  --color-muted: #272727;
+  --color-muted-foreground: #aaa;
+  --color-accent: #383838;
+  --color-accent-foreground: white;
+  --color-border: #383838;
+  --color-input: #414141;
+  --color-ring: #78b9ff;
+  --color-destructive: #d93445;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  button:not(:disabled),
+  select,
+  input::file-selector-button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}

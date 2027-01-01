@@ -1,15 +1,7 @@
 @import "tailwindcss" source(none);
+@import "./theme.css";
 @source "../index.html";
 @source "./";
-@theme {
-  --color-primary: #fa4654;
-  --color-primary-foreground: white;
-  --color-secondary: #26262c;
-  --color-secondary-foreground: #fafafa;
-  --color-accent: #303036;
-  --color-accent-foreground: white;
-  --color-ring: #fa4654;
-}
 :root {
   color-scheme: dark;
   font:

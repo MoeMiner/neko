@@ -81,7 +81,12 @@ function Library({ videos, authors, refresh, Cover, video, label }) {
   const counts = new Map();
   for (const v of videos) counts.set(v.author, (counts.get(v.author) || 0) + 1);
   const items = (video ? videos : authors).filter((x) =>
-    [x.title, x.name, "@" + x.username, ...(x.tags ?? [])]
+    [
+      x.title,
+      x.name,
+      "@" + (video ? x.channel.username : x.username),
+      ...(x.tags ?? []),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(term),

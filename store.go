@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/jpeg"
 	_ "image/png"
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ var forbidden = errors.New("forbidden")
 var invalid = errors.New("invalid")
 
 type request struct {
+	secure                                      bool
 	Action, Name, Title, URL, Description, Body string
 	ID, Author                                  int64
 	Tags                                        []string
@@ -133,6 +135,9 @@ func (s *server) save(q request) error {
 	u, err := url.Parse(q.URL)
 	title := strings.TrimSpace(q.Title)
 	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") || title == "" || len(title) > 600 || len(q.Description) > 30000 || len(q.Tags) > 40 || len(q.URL) > 4096 {
+		return invalid
+	}
+	if q.secure && u.Scheme == "http" && !strings.EqualFold(u.Hostname(), "localhost") && !net.ParseIP(u.Hostname()).IsLoopback() {
 		return invalid
 	}
 	tags := []string{}

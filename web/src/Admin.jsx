@@ -98,6 +98,15 @@ function Editor({ item, video, authors, done, close }) {
     try {
       const data = Object.fromEntries(new FormData(e.currentTarget));
       if (video) {
+        const url = new URL(data.url);
+        if (
+          location.protocol === "https:" &&
+          url.protocol === "http:" &&
+          !["localhost", "[::1]"].includes(url.hostname) &&
+          !url.hostname.startsWith("127.")
+        ) {
+          throw Error("请使用 HTTPS 视频地址，以便浏览器正常播放");
+        }
         data.author = Number(data.author);
         data.tags = data.tags.split(/[,，]/);
         data.cover = data.cover.size ? await imageData(data.cover) : null;

@@ -143,8 +143,12 @@ func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 	s.bootstrap(w, key, v)
 }
 
+func secureSite(r *http.Request) bool {
+	return r.TLS != nil || os.Getenv("SECURE_COOKIE") == "true"
+}
+
 func cookie(r *http.Request, value string, age int) *http.Cookie {
-	return &http.Cookie{Name: "neko", Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil || os.Getenv("SECURE_COOKIE") == "true", MaxAge: age}
+	return &http.Cookie{Name: "neko", Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: secureSite(r), MaxAge: age}
 }
 func read(w http.ResponseWriter, r *http.Request, key wire.Key, max int64, dest any) bool {
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, max))
@@ -212,6 +216,7 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 		if !read(w, r, s.text, 12<<20, &q) {
 			return
 		}
+		q.secure = secureSite(r)
 		result, err := s.run(q, v.Admin)
 		if errors.Is(err, forbidden) {
 			w.WriteHeader(403)

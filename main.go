@@ -83,7 +83,6 @@ func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/challenge" {
 		pending := 0
-		var oldest string
 		for id, c := range s.challenges {
 			if !now.Before(c.expires) {
 				delete(s.challenges, id)
@@ -92,16 +91,10 @@ func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 			if c.ip == ip {
 				pending++
 			}
-			if oldest == "" || c.expires.Before(s.challenges[oldest].expires) {
-				oldest = id
-			}
 		}
-		if pending >= 32 {
+		if pending >= 32 || len(s.challenges) >= 4096 {
 			w.WriteHeader(429)
 			return
-		}
-		if len(s.challenges) >= 4096 {
-			delete(s.challenges, oldest)
 		}
 		id := randomID()
 		s.challenges[id] = challenge{ip, now.Add(2 * time.Minute)}

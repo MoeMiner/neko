@@ -65,3 +65,19 @@ func TestChallengeIsolation(t *testing.T) {
 		t.Fatal("pending challenges must be limited per IP")
 	}
 }
+
+func TestFullPoolPreservesActiveChallenges(t *testing.T) {
+	s := server{challenges: map[string]challenge{}}
+	deadline := time.Now().Add(time.Minute)
+	for range 4095 {
+		s.challenges[randomID()] = challenge{"192.0.2.1", deadline}
+	}
+	s.challenges["active"] = challenge{"192.0.2.3", deadline.Add(-time.Second)}
+	r := httptest.NewRequest("POST", "/challenge", nil)
+	r.RemoteAddr = "192.0.2.2:12345"
+	w := httptest.NewRecorder()
+	s.auth(w, r)
+	if _, ok := s.challenges["active"]; !ok || w.Code != 429 {
+		t.Fatal("full pool must retain active challenges")
+	}
+}

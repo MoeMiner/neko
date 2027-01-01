@@ -1,0 +1,24 @@
+services:
+  neko:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${NEKO_BIND:-127.0.0.1}:${NEKO_PORT:-8080}:8080"
+    environment:
+      USER_PASSWORD: ${USER_PASSWORD:?set USER_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      VIDEO_KEY: ${VIDEO_KEY:?set VIDEO_KEY}
+      TEXT_KEY: ${TEXT_KEY:?set TEXT_KEY}
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+      TRUSTED_PROXY_IP: ${TRUSTED_PROXY_IP:-}
+    volumes:
+      - neko-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  neko-data:

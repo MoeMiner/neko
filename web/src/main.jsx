@@ -15,7 +15,6 @@ import {
   LogOut,
   Settings2,
   Clapperboard,
-  Play,
   MessageCircle,
   ChevronLeft,
 } from "lucide-react";
@@ -28,9 +27,7 @@ const Player = lazy(() => import("./Player"));
 function Brand() {
   return (
     <a href="#home" className="brand" aria-label="Neko 首页">
-      <span>
-        <Play size={20} fill="white" />
-      </span>
+      <img src="/neko.svg" alt="" width="40" height="40" />
       Neko
     </a>
   );

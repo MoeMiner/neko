@@ -10,10 +10,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"html/template"
 	"io"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"sync"
@@ -253,6 +255,24 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Link preview crawlers read the initial HTML without executing React.
+func indexPage(page *template.Template, publicURL string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		origin := publicURL
+		if origin == "" {
+			scheme := "http"
+			if secureSite(r) {
+				scheme = "https"
+			}
+			origin = (&url.URL{Scheme: scheme, Host: r.Host}).String()
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := page.Execute(w, origin); err != nil {
+			log.Print(err)
+		}
+	}
+}
+
 func main() {
 	if err := os.MkdirAll("data", 0700); err != nil {
 		log.Fatal(err)
@@ -285,7 +305,20 @@ func main() {
 		signingKey:   randBytes(),
 		usedProofs:   map[string]int64{},
 	}
+	page, err := template.ParseFiles("web/dist/index.html")
+	if err != nil {
+		log.Fatal(err)
+	}
+	origin := os.Getenv("PUBLIC_URL")
+	if origin != "" {
+		u, err := url.Parse(origin)
+		if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+			log.Fatal("PUBLIC_URL must be a site origin")
+		}
+		origin = u.Scheme + "://" + u.Host
+	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", indexPage(page, origin))
 	mux.HandleFunc("POST /", s.api)
 	mux.Handle("GET /", http.FileServer(http.Dir("web/dist")))
 	srv := http.Server{Addr: ":8080", Handler: http.NewCrossOriginProtection().Handler(mux), ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second}

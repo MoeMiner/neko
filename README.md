@@ -13,6 +13,7 @@ TEXT_KEY=
 VIDEO_KEY=
 NEKO_PORT=8080
 NEKO_BIND=127.0.0.1
+PUBLIC_URL=
 SECURE_COOKIE=false
 TRUSTED_PROXY_IP=
 ```
@@ -30,6 +31,10 @@ docker compose up -d --build
 直接运行后端需要 Go 1.26.4+。先完成前端构建，将上面的密码和密钥导出为环境变量，然后在根目录运行 `go run .`。使用 `go test ./...` 执行测试。
 
 对外提供服务时使用 HTTPS，设置 SECURE_COOKIE=true。如果使用反向代理，将 TRUSTED_PROXY_IP 设为 Go 实际看到的直接代理 IP，并由代理用客户端地址**覆盖** X-Real-IP。默认按 TCP 来源地址限流。
+
+## 链接预览
+
+使用反向代理时建议设置 `PUBLIC_URL=https://neko.example.com`（替换为实际对外域名，可含端口），重建容器后生效。留空时根据请求 Host 和 HTTPS 设置生成绝对地址。Discord 等服务需能匿名访问首页和 `/neko-share.jpg`。分享任何站内链接均显示统一品牌卡片，视频标题、封面和评论仍需登录后获取。
 
 ## 发布视频
 

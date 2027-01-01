@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/
+.env
+/neko
+/pack
+web/public/xor.wasm

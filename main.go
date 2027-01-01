@@ -232,7 +232,11 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	case "/api":
 		var q request
-		if !read(w, r, s.text, 12<<20, &q) {
+		limit := int64(12 << 20)
+		if v.Admin {
+			limit = 24 << 20 // Two base64-encoded author images.
+		}
+		if !read(w, r, s.text, limit, &q) {
 			return
 		}
 		q.secure = secureSite(r)
@@ -282,7 +286,7 @@ func main() {
 		log.Fatal(err)
 	}
 	db.SetMaxOpenConns(1)
-	if _, err = db.Exec(schema); err != nil {
+	if err = initStore(db); err != nil {
 		log.Fatal(err)
 	}
 	seen := map[string]bool{}

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Portrait } from "./Media";
 import { logout } from "./crypto";
 
@@ -171,19 +171,35 @@ export default function Shell({
     >
       <header className="topbar">
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="rounded-full"
-            aria-label="切换导航"
-            onClick={() =>
-              watch || manage || matchMedia("(max-width: 1199px)").matches
-                ? open(true)
-                : toggle(!collapsed)
-            }
-          >
-            <Menu className="size-6" />
-          </Button>
+          <Dialog open={drawer} onOpenChange={open}>
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                className="rounded-full"
+                aria-label="切换导航"
+                onClick={(event) => {
+                  if (
+                    !watch &&
+                    !manage &&
+                    !matchMedia("(max-width: 1199px)").matches
+                  ) {
+                    event.preventDefault();
+                    toggle(!collapsed);
+                  }
+                }}
+              >
+                <Menu className="size-6" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent
+              aria-describedby={undefined}
+              className="top-0 left-0 block h-dvh w-64 translate-x-0 translate-y-0 overflow-y-auto rounded-none border-none p-3"
+            >
+              <DialogTitle className="mb-4 pl-3">Neko 导航</DialogTitle>
+              {nav}
+            </DialogContent>
+          </Dialog>
           <Brand />
         </div>
         <SearchBar
@@ -203,52 +219,45 @@ export default function Shell({
               </a>
             </Button>
           )}
-          <Button
-            size="icon"
-            className="rounded-full bg-sky-800 hover:bg-sky-700"
-            aria-label="账户菜单"
-            onClick={() => showAccount(true)}
-          >
-            <Role className="size-5" />
-          </Button>
+          <Dialog open={account} onOpenChange={showAccount}>
+            <DialogTrigger asChild>
+              <Button
+                size="icon"
+                className="rounded-full bg-sky-800 hover:bg-sky-700"
+                aria-label="账户菜单"
+              >
+                <Role className="size-5" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent
+              aria-describedby={undefined}
+              className="gap-2 rounded-2xl bg-popover sm:max-w-xs"
+            >
+              <DialogTitle className="flex items-center gap-2">
+                <Role />
+                {admin ? "管理员" : "观众"}
+              </DialogTitle>
+              <div className="site-nav">
+                {["history", "saved", "liked"].map(link)}
+                {admin && link("admin")}
+              </div>
+              <hr />
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => {
+                  showAccount(false);
+                  logout().catch(notify);
+                }}
+              >
+                <LogOut />
+                退出登录
+              </Button>
+            </DialogContent>
+          </Dialog>
         </div>
       </header>
-      <Dialog open={drawer} onOpenChange={open}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="top-0 left-0 block h-dvh w-64 translate-x-0 translate-y-0 overflow-y-auto rounded-none border-none p-3"
-        >
-          <DialogTitle className="mb-4 pl-3">Neko 导航</DialogTitle>
-          {nav}
-        </DialogContent>
-      </Dialog>
-      <Dialog open={account} onOpenChange={showAccount}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="gap-2 rounded-2xl bg-popover sm:max-w-xs"
-        >
-          <DialogTitle className="flex items-center gap-2">
-            <Role />
-            {admin ? "管理员" : "观众"}
-          </DialogTitle>
-          <div className="site-nav">
-            {["history", "saved", "liked"].map(link)}
-            {admin && link("admin")}
-          </div>
-          <hr />
-          <Button
-            variant="ghost"
-            className="justify-start"
-            onClick={() => {
-              showAccount(false);
-              logout().catch(notify);
-            }}
-          >
-            <LogOut />
-            退出登录
-          </Button>
-        </DialogContent>
-      </Dialog>
+
       {!watch && !manage && (
         <>
           <aside className="sidebar">{nav}</aside>

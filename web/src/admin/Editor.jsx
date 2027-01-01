@@ -172,7 +172,9 @@ export default function Editor({
                     file={cover}
                     change={setCover}
                     required={!item.id}
-                    existing={item.id && <Cover id={item.id} />}
+                    existing={
+                      item.id && <Cover className="size-full" id={item.id} />
+                    }
                   />
                   <label>
                     标签
@@ -210,7 +212,13 @@ export default function Editor({
                     change={setAvatar}
                     removable
                     existing={
-                      !!item.avatar && <Cover id={item.id} kind="avatar" />
+                      !!item.avatar && (
+                        <Cover
+                          className="size-full"
+                          id={item.id}
+                          kind="avatar"
+                        />
+                      )
                     }
                   />
                   <Picture
@@ -219,7 +227,13 @@ export default function Editor({
                     change={setCover}
                     removable
                     existing={
-                      !!item.cover && <Cover id={item.id} kind="banner" />
+                      !!item.cover && (
+                        <Cover
+                          className="size-full"
+                          id={item.id}
+                          kind="banner"
+                        />
+                      )
                     }
                   />
                 </>

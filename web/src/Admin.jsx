@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Avatar, AvatarFallback } from "./ui/avatar";
+import { Portrait } from "./Media";
 import Editor from "./admin/Editor";
 import Stats from "./admin/Stats";
 
@@ -21,12 +21,12 @@ const pages = [
   ["#admin/authors", "作者", Users],
   ["#admin/stats", "数据分析", ChartNoAxesCombined],
 ];
-export default function Admin({ videos, authors, refresh, Cover }) {
+export default function Admin({ videos, authors, refresh, Cover, page }) {
   const [route, label] =
-    pages.find(([path]) => path === location.hash) ?? pages[0];
+    pages.find(([path]) => path === "#admin/" + page) ?? pages[0];
   const views = videos.reduce((sum, v) => sum + v.views, 0);
   return (
-    <section className="mx-auto max-w-6xl space-y-6 py-4">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 pt-4 pb-24 md:px-8">
       <h1 className="text-2xl font-bold">管理中心</h1>
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {[
@@ -67,7 +67,7 @@ export default function Admin({ videos, authors, refresh, Cover }) {
           {...{ videos, authors, refresh, Cover, label }}
         />
       )}
-    </section>
+    </main>
   );
 }
 
@@ -168,17 +168,13 @@ function Library({ videos, authors, refresh, Cover, video, label }) {
                 className="flex min-w-0 flex-1 items-center gap-2 hover:underline sm:gap-4"
               >
                 {video ? (
-                  <div className="aspect-video w-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:w-28 [&_img]:size-full [&_img]:object-cover">
-                    <Cover id={x.id} key={revision} />
-                  </div>
+                  <Cover
+                    id={x.id}
+                    key={revision}
+                    className="w-16 shrink-0 rounded-lg sm:w-28"
+                  />
                 ) : (
-                  <Avatar size="lg">
-                    {x.avatar ? (
-                      <Cover key={revision} id={x.id} kind="avatar" />
-                    ) : (
-                      <AvatarFallback>{Array.from(x.name)[0]}</AvatarFallback>
-                    )}
-                  </Avatar>
+                  <Portrait key={revision} author={x} className="size-10" />
                 )}
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold">{title}</h2>

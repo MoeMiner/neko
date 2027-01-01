@@ -1,11 +1,13 @@
 package main
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"io"
@@ -27,13 +29,10 @@ type server struct {
 	text, video  wire.Key
 	admin, user  [32]byte
 	mu           sync.Mutex
-	challenges   map[string]challenge
+	signingKey   []byte
+	usedProofs   map[string]int64
 	sessions     map[string]session
 	failures     []failure
-}
-type challenge struct {
-	ip      string
-	expires time.Time
 }
 type session struct {
 	Admin   bool
@@ -46,6 +45,54 @@ type failure struct {
 
 func randomID() string  { return base64.RawURLEncoding.EncodeToString(randBytes()) }
 func randBytes() []byte { b := make([]byte, 32); rand.Read(b); return b }
+
+// Tokens contain a random nonce, expiry and HMAC. Issuance allocates no server-side entry.
+const challengePayload = 32 + 8
+
+func (s *server) signature(payload []byte, ip string) []byte {
+	mac := hmac.New(sha256.New, s.signingKey)
+	mac.Write(payload)
+	mac.Write([]byte(ip))
+	return mac.Sum(nil)
+}
+
+func (s *server) issueChallenge(ip string, now time.Time) string {
+	payload := binary.BigEndian.AppendUint64(randBytes(), uint64(now.Add(2*time.Minute).UnixMilli()))
+	return base64.RawURLEncoding.EncodeToString(append(payload, s.signature(payload, ip)...))
+}
+
+// Caller holds mu across verification and consumption, including failed password attempts.
+func (s *server) consumeProof(id, ip string, nonce int, now time.Time) bool {
+	if len(id) != base64.RawURLEncoding.EncodedLen(challengePayload+sha256.Size) {
+		return false
+	}
+	token, err := base64.RawURLEncoding.Strict().DecodeString(id)
+	if err != nil || len(token) != challengePayload+sha256.Size {
+		return false
+	}
+	payload := token[:challengePayload]
+	if !hmac.Equal(token[challengePayload:], s.signature(payload, ip)) {
+		return false
+	}
+	expires := int64(binary.BigEndian.Uint64(payload[32:]))
+	if expires <= now.UnixMilli() {
+		return false
+	}
+	if _, used := s.usedProofs[id]; used {
+		return false
+	}
+	sum := sha256.Sum256([]byte(id + ":" + strconv.Itoa(nonce)))
+	if sum[0] != 0 || sum[1] >= 4 {
+		return false
+	}
+	for proof, deadline := range s.usedProofs {
+		if deadline <= now.UnixMilli() {
+			delete(s.usedProofs, proof)
+		}
+	}
+	s.usedProofs[id] = expires
+	return true
+}
 
 func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -63,9 +110,9 @@ func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/login" && !read(w, r, key, 4096, &input) {
 		return
 	}
-	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := time.Now()
 	recent := s.failures[:0]
 	count := 0
 	for _, f := range s.failures {
@@ -82,33 +129,10 @@ func (s *server) auth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/challenge" {
-		pending := 0
-		for id, c := range s.challenges {
-			if !now.Before(c.expires) {
-				delete(s.challenges, id)
-				continue
-			}
-			if c.ip == ip {
-				pending++
-			}
-		}
-		if pending >= 32 || len(s.challenges) >= 4096 {
-			w.WriteHeader(429)
-			return
-		}
-		id := randomID()
-		s.challenges[id] = challenge{ip, now.Add(2 * time.Minute)}
-		w.Write([]byte(id))
+		w.Write([]byte(s.issueChallenge(ip, now)))
 		return
 	}
-	c, ok := s.challenges[id]
-	if !ok || ip != c.ip || now.After(c.expires) {
-		w.WriteHeader(400)
-		return
-	}
-	delete(s.challenges, id)
-	sum := sha256.Sum256([]byte(id + ":" + strconv.Itoa(input.Nonce)))
-	if sum[0] != 0 || sum[1] >= 4 {
+	if !s.consumeProof(id, ip, input.Nonce, now) {
 		w.WriteHeader(400)
 		return
 	}
@@ -258,7 +282,8 @@ func main() {
 		admin:        sha256.Sum256([]byte(secret("ADMIN_PASSWORD"))),
 		user:         sha256.Sum256([]byte(secret("USER_PASSWORD"))),
 		sessions:     map[string]session{},
-		challenges:   map[string]challenge{},
+		signingKey:   randBytes(),
+		usedProofs:   map[string]int64{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /", s.api)

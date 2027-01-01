@@ -99,6 +99,7 @@ function Editor({ item, video, authors, done, close }) {
       const data = Object.fromEntries(new FormData(e.currentTarget));
       if (video) {
         const url = new URL(data.url);
+        data.url = url.href;
         if (
           location.protocol === "https:" &&
           url.protocol === "http:" &&

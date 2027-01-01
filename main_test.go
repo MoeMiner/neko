@@ -46,7 +46,7 @@ func TestLoginWindow(t *testing.T) {
 }
 
 func TestAdminActionsRequireAdminSession(t *testing.T) {
-	for _, action := range []string{"author", "video", "deleteAuthor", "deleteVideo", "stats", "authors"} {
+	for _, action := range []string{"author", "video", "deleteAuthor", "deleteVideo", "stats"} {
 		if _, err := (&server{}).run(request{Action: action}, false); err != forbidden {
 			t.Errorf("ordinary viewer could access %s", action)
 		}

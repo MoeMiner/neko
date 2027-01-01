@@ -142,8 +142,14 @@ function Library({ admin }) {
   }
   async function refresh() {
     const revision = ++request.current;
-    const [rows, authors] = await Promise.all([api("videos"), api("authors")]);
-    if (revision === request.current) set(catalog(rows, authors));
+    const [rows, authors] = await Promise.all([
+      api("videos"),
+      api("authors").catch((error) => ({ error })),
+    ]);
+    // Older servers only expose the author directory to administrators.
+    if (authors.error && (admin || rows[0]?.username)) throw authors.error;
+    if (revision === request.current)
+      set(catalog(rows, authors.error ? [] : authors));
   }
   useEffect(() => {
     refresh().catch(notify);
@@ -160,7 +166,7 @@ function Library({ admin }) {
   const props = { ...data, admin, lists, update, refresh, notify };
   return (
     <Shell {...props} route={route} authors={data?.authors ?? []}>
-      {error && (
+      {data && error && (
         <button
           role="alert"
           className="fixed top-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-white p-3 text-sm text-black shadow"
@@ -174,6 +180,7 @@ function Library({ admin }) {
         <main className="feed">
           {error ? (
             <Empty title="加载失败">
+              <p role="alert">{error}</p>
               <Button
                 onClick={() => {
                   fail("");

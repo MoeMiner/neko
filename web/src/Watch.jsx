@@ -167,6 +167,8 @@ export default function Watch({
   refresh,
   notify,
 }) {
+  const collapsible =
+    v.description.length > 36 || v.description.split("\n").length > 3;
   const [expanded, expand] = useState(false);
   const [wide, widen] = useState(false);
   const suggestions = related(videos, v);
@@ -247,13 +249,13 @@ export default function Watch({
           ))}
           <p
             className={
-              "mt-1 whitespace-pre-wrap " + (!expanded ? "line-clamp-3" : "")
+              "mt-1 whitespace-pre-wrap " +
+              (collapsible && !expanded ? "line-clamp-3" : "")
             }
           >
             {v.description}
           </p>
-          {(v.description.length > 36 ||
-            v.description.split("\n").length > 3) && (
+          {collapsible && (
             <button
               className="mt-1 font-bold"
               aria-expanded={expanded}

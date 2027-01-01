@@ -157,8 +157,19 @@ function Library({ admin }) {
       go(location.hash);
       window.scrollTo(0, 0);
     }
+    function syncLists(event) {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === "neko" || event.key === null)
+      )
+        store(readLists(event.newValue));
+    }
+    window.addEventListener("storage", syncLists);
     window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
+    return () => {
+      window.removeEventListener("storage", syncLists);
+      window.removeEventListener("hashchange", change);
+    };
   }, []);
   const route = parseRoute(hash, admin);
   const current =

@@ -12,6 +12,7 @@ ADMIN_PASSWORD=
 TEXT_KEY=
 VIDEO_KEY=
 NEKO_PORT=8080
+NEKO_BIND=127.0.0.1
 SECURE_COOKIE=false
 TRUSTED_PROXY_IP=
 ```
@@ -24,7 +25,7 @@ npm --prefix web run build
 docker compose up -d --build
 ```
 
-打开 http://localhost:8080 。修改 NEKO_PORT 可更换宿主端口。容器内固定监听 8080，命名卷 neko-data 挂载到 /app/data。容器使用非 root 用户和只读根文件系统。备份时停止服务并复制整个数据卷，同时另行保存视频目录与 VIDEO_KEY。
+打开 http://localhost:8080 。默认只在本机发布端口，通过 NEKO_BIND 可指定绑定地址。修改 NEKO_PORT 可更换宿主端口。容器内固定监听 8080，命名卷 neko-data 挂载到 /app/data。容器使用非 root 用户和只读根文件系统。备份时停止服务并复制整个数据卷，同时另行保存视频目录与 VIDEO_KEY。
 
 直接运行后端需要 Go 1.26.4+。先完成前端构建，将上面的密码和密钥导出为环境变量，然后在根目录运行 `go run .`。使用 `go test ./...` 执行测试。
 

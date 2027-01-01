@@ -1,341 +1,232 @@
-import { useState, useEffect } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Plus, Pencil, Trash2, X, BarChart3, Video, Users } from "lucide-react";
+import { useState } from "react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  ChartNoAxesCombined,
+  Video,
+  Users,
+  Search,
+  Eye,
+  X,
+} from "lucide-react";
 import { Button } from "./ui/button";
-import { api } from "./crypto";
+import { Input } from "./ui/input";
+import { Avatar, AvatarFallback } from "./ui/avatar";
+import Editor from "./admin/Editor";
+import Stats from "./admin/Stats";
 
-function Stats({ videos }) {
-  const [events, set] = useState([]);
-  const [error, fail] = useState("");
-  const [offset, change] = useState(0);
-  const [video, select] = useState(0);
-  useEffect(() => {
-    api("stats")
-      .then(set)
-      .catch((e) => fail(e.message));
-  }, []);
-  const start = Math.floor(Date.now() / 3600000) - 23 - offset * 24;
-  const hours = Array.from({ length: 24 }, (_, i) => ({
-    hour: start + i,
-    login: 0,
-    view: 0,
-  }));
-  for (const e of events) {
-    const slot = hours[e.hour - start];
-    if (slot && (e.kind === "login" || !video || video === e.video))
-      slot[e.kind] += e.total;
-  }
-  const max = Math.max(1, ...hours.flatMap((h) => [h.login, h.view]));
-  const total = (k) => hours.reduce((a, h) => a + h[k], 0);
-  if (error) return <p role="alert">{error}</p>;
+const pages = [
+  ["#admin", "视频", Video],
+  ["#admin/authors", "作者", Users],
+  ["#admin/stats", "数据分析", ChartNoAxesCombined],
+];
+export default function Admin({ videos, authors, refresh, Cover }) {
+  const [route, label] =
+    pages.find(([path]) => path === location.hash) ?? pages[0];
+  const views = videos.reduce((sum, v) => sum + v.views, 0);
   return (
-    <section className="stats">
-      <div className="row wrap">
-        <select
-          aria-label="时间段"
-          value={offset}
-          onChange={(e) => change(+e.target.value)}
-        >
-          {Array.from({ length: 30 }, (_, i) => (
-            <option key={i} value={i}>
-              {i ? i + " 天前" : "最近 24 小时"}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="观看范围"
-          value={video}
-          onChange={(e) => select(+e.target.value)}
-        >
-          <option value="0">所有视频</option>
-          {videos.map((v) => (
-            <option value={v.id} key={v.id}>
-              {v.title}
-            </option>
-          ))}
-        </select>
-      </div>
-      <h2>
-        全站成功登录 {total("login")} 次 · 视频观看 {total("view")} 次
-      </h2>
-      {hours.toReversed().map(({ hour, login, view }) => (
-        <div className="hour" key={hour}>
-          <time>
-            {new Date(hour * 3600000).toLocaleString("zh-CN", {
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            })}
-          </time>
-          <div>
-            <div style={{ width: (100 * login) / max + "%" }} />
-            <div style={{ width: (100 * view) / max + "%" }} />
+    <section className="mx-auto max-w-6xl space-y-6 py-4">
+      <h1 className="text-2xl font-bold">管理中心</h1>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        {[
+          [Video, "视频", videos.length, "text-rose-400"],
+          [Users, "作者", authors.length, "text-violet-400"],
+          [Eye, "累计观看", views, "text-cyan-400"],
+        ].map(([Icon, title, value, color]) => (
+          <div key={title} className="rounded-2xl border bg-card p-3 sm:p-5">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+              <Icon size={16} className={color} />
+              {title}
+            </p>
+            <p className="mt-2 text-xl font-semibold tabular-nums wrap-anywhere sm:text-3xl">
+              {value.toLocaleString()}
+            </p>
           </div>
-          <span>登录 {login}</span>
-          <span>观看 {view}</span>
-        </div>
-      ))}
+        ))}
+      </div>
+      <nav aria-label="管理中心" className="flex gap-2 border-b">
+        {pages.map(([path, title, Icon]) => (
+          <a
+            href={path}
+            key={path}
+            aria-current={path === route ? "page" : undefined}
+            className="flex items-center gap-1.5 border-b-2 border-transparent px-2 pb-3 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground sm:px-5"
+          >
+            <Icon size={17} />
+            {title}
+          </a>
+        ))}
+      </nav>
+      {route === "#admin/stats" ? (
+        <Stats videos={videos} />
+      ) : (
+        <Library
+          key={route}
+          video={route === "#admin"}
+          {...{ videos, authors, refresh, Cover, label }}
+        />
+      )}
     </section>
   );
 }
-async function imageData(file) {
-  if (file.size > 8 * 1024 * 1024) throw Error("封面不能超过 8 MB");
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = () => reject(Error("无法读取图片"));
-    reader.readAsDataURL(file);
-  });
-}
-function Editor({ item, video, authors, done, close }) {
-  const [busy, set] = useState(false);
-  const [error, fail] = useState("");
-  async function submit(e) {
-    e.preventDefault();
-    set(true);
-    try {
-      const data = Object.fromEntries(new FormData(e.currentTarget));
-      if (video) {
-        const url = new URL(data.url);
-        data.url = url.href;
-        if (
-          location.protocol === "https:" &&
-          url.protocol === "http:" &&
-          !["localhost", "[::1]"].includes(url.hostname) &&
-          !url.hostname.startsWith("127.")
-        ) {
-          throw Error("请使用 HTTPS 视频地址，以便浏览器正常播放");
-        }
-        data.author = Number(data.author);
-        data.tags = data.tags.split(/[,，]/);
-        data.cover = data.cover.size ? await imageData(data.cover) : null;
-      }
-      await api(video ? "video" : "author", { ...data, id: item.id });
-      await done();
-      close();
-    } catch (e) {
-      fail(e.message);
-      set(false);
-    }
-  }
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="modal" aria-describedby={undefined}>
-          <div className="row">
-            <Dialog.Title>
-              {item.id ? "编辑" : "新增"}
-              {video ? "视频" : "作者"}
-            </Dialog.Title>
-            <Dialog.Close aria-label="关闭">
-              <X />
-            </Dialog.Close>
-          </div>
-          <form onSubmit={submit}>
-            {video ? (
-              <>
-                <label>
-                  视频标题
-                  <input
-                    required
-                    name="title"
-                    defaultValue={item.title}
-                    maxLength={150}
-                  />
-                </label>
-                <label>
-                  作者
-                  <select name="author" defaultValue={item.author} required>
-                    <option value="">请选择已有作者</option>
-                    {authors.map((a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  视频资源 URL
-                  <input
-                    required
-                    type="url"
-                    name="url"
-                    placeholder="https://cdn.example.com/movie/index.m3u8"
-                    defaultValue={item.url}
-                  />
-                </label>
-                <label>
-                  视频封面 · JPEG / PNG / WebP，最大 8 MB
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    name="cover"
-                    required={!item.id}
-                  />
-                </label>
-                <label>
-                  标签
-                  <input
-                    name="tags"
-                    defaultValue={item.tags?.join("，")}
-                    placeholder="用逗号分隔多个标签"
-                  />
-                </label>
-                <label>
-                  视频描述
-                  <textarea
-                    name="description"
-                    rows="3"
-                    defaultValue={item.description}
-                  />
-                </label>
-              </>
-            ) : (
-              <label>
-                作者名称
-                <input
-                  required
-                  name="name"
-                  defaultValue={item.name}
-                  maxLength={60}
-                />
-              </label>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <Button disabled={busy}>{busy ? "保存中…" : "保存"}</Button>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
 
-export default function Admin({ videos, refresh, Cover }) {
+function Library({ videos, authors, refresh, Cover, video, label }) {
   const [revision, bump] = useState(0);
-  const [authors, set] = useState([]);
-  const [tab, select] = useState("视频");
-  const [item, edit] = useState(null);
+  const [dialog, edit] = useState(null);
+  const [query, search] = useState("");
+  const [message, setMessage] = useState("");
   const [error, fail] = useState("");
-  const video = tab === "视频";
-  async function load() {
-    set(await api("authors"));
-  }
-  useEffect(() => {
-    load().catch((e) => fail(e.message));
-  }, []);
-  async function done() {
-    await Promise.all([load(), refresh()]);
-    bump((n) => n + 1);
+  const term = query.trim().toLowerCase();
+  const counts = new Map();
+  for (const v of videos) counts.set(v.author, (counts.get(v.author) || 0) + 1);
+  const items = (video ? videos : authors).filter((x) =>
+    [x.title, x.name, "@" + x.username, ...(x.tags ?? [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(term),
+  );
+  async function done(text) {
+    setMessage(text);
     fail("");
-  }
-  async function remove(x) {
-    if (
-      !confirm(
-        "确认删除「" +
-          (x.title || x.name) +
-          "」" +
-          (video ? "及其全部评论" : "") +
-          "？",
-      )
-    )
-      return;
     try {
-      await api(video ? "deleteVideo" : "deleteAuthor", { id: x.id });
-      await done();
+      await refresh();
+      bump((n) => n + 1);
     } catch {
-      fail(video ? "删除失败" : "删除失败，请先移除此作者关联的视频");
+      fail("列表刷新失败，请重新加载页面。");
+    } finally {
+      edit(null);
     }
   }
-  const items = video ? videos : authors;
   return (
     <>
-      <h1>管理中心</h1>
-      <div className="row wrap">
-        <div className="chips">
-          {[
-            ["视频", Video],
-            ["作者", Users],
-            ["统计", BarChart3],
-          ].map(([name, Icon]) => (
-            <Button
-              key={name}
-              variant="secondary"
-              aria-pressed={name === tab}
-              onClick={() => {
-                select(name);
-                fail("");
-              }}
-            >
-              <Icon />
-              {name}
-            </Button>
-          ))}
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative min-w-0 sm:w-80">
+          <Search
+            size={16}
+            className="absolute top-2.5 left-3 text-muted-foreground"
+          />
+          <Input
+            className="rounded-full pl-9"
+            type="search"
+            aria-label={"搜索" + label}
+            placeholder={
+              video ? "搜索视频、作者或标签" : "搜索作者名称或用户名"
+            }
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
         </div>
-        {tab !== "统计" && (
-          <Button onClick={() => edit({})} disabled={video && !authors.length}>
+        {video && !authors.length ? (
+          <Button asChild className="rounded-full">
+            <a href="#admin/authors">先创建作者</a>
+          </Button>
+        ) : (
+          <Button className="rounded-full" onClick={() => edit({ item: {} })}>
             <Plus />
-            新增{tab}
+            新增{label}
           </Button>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
-      {tab === "统计" ? (
-        <Stats videos={videos} />
-      ) : (
-        <>
-          {video && !authors.length ? (
-            <Button variant="secondary" onClick={() => select("作者")}>
-              请先创建作者
-            </Button>
-          ) : (
-            !items.length && <p>暂无{tab}</p>
-          )}
-          {items.map((x) => (
-            <div key={x.id} className="row entry">
-              {video && <Cover key={revision} id={x.id} />}
-              <div>
-                {video && (
-                  <a href={"#watch/" + x.id}>
-                    <strong>{x.title}</strong>
-                  </a>
+      {message && (
+        <div
+          role="status"
+          className="flex items-center justify-between rounded-xl bg-muted px-4 py-1 text-sm"
+        >
+          {message}
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="关闭提示"
+            onClick={() => setMessage("")}
+          >
+            <X />
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-red-400">
+          {error}
+        </p>
+      )}
+      <div className="divide-y rounded-2xl border bg-card text-sm">
+        {!items.length && (
+          <p className="py-16 text-center text-muted-foreground">
+            {query ? "没有匹配的结果" : "暂无" + label}
+          </p>
+        )}
+        {items.map((x) => {
+          const title = video ? x.title : x.name;
+          const count = counts.get(x.id) || 0;
+          return (
+            <div
+              key={x.id}
+              className="flex items-center gap-1 px-2 py-4 sm:gap-3 sm:px-5"
+            >
+              <a
+                href={video ? "#watch/" + x.id : "#@" + x.username}
+                className="flex min-w-0 flex-1 items-center gap-2 hover:underline sm:gap-4"
+              >
+                {video ? (
+                  <div className="aspect-video w-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:w-28 [&_img]:size-full [&_img]:object-cover">
+                    <Cover id={x.id} key={revision} />
+                  </div>
+                ) : (
+                  <Avatar size="lg">
+                    {x.avatar ? (
+                      <Cover key={revision} id={x.id} kind="avatar" />
+                    ) : (
+                      <AvatarFallback>{Array.from(x.name)[0]}</AvatarFallback>
+                    )}
+                  </Avatar>
                 )}
-                <p>
-                  {x.name} {video && " · " + x.views + " 次观看"}
-                </p>
-              </div>
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold">{title}</h2>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {video ? x.name : "@" + x.username}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground sm:hidden">
+                    {video ? x.views + " 次观看" : count + " 部视频"}
+                  </p>
+                </div>
+              </a>
+              <span className="hidden text-muted-foreground tabular-nums sm:block">
+                {video
+                  ? x.views.toLocaleString() + " 次观看"
+                  : count + " 部视频"}
+              </span>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="编辑"
-                onClick={() => edit(x)}
+                aria-label={"编辑" + title}
+                onClick={() => edit({ item: x })}
               >
                 <Pencil />
               </Button>
               <Button
                 variant="ghost"
+                className="text-muted-foreground hover:text-red-400"
                 size="icon"
-                aria-label="删除"
-                onClick={() => remove(x)}
+                aria-label={"删除" + title}
+                onClick={() => {
+                  if (!video && count) {
+                    setMessage("");
+                    fail("请先移除或转移该作者关联的 " + count + " 部视频。");
+                  } else edit({ item: x, deleting: true });
+                }}
               >
                 <Trash2 />
               </Button>
             </div>
-          ))}
-          {item && (
-            <Editor
-              {...{ item, video, authors, done }}
-              close={() => edit(null)}
-            />
-          )}
-        </>
+          );
+        })}
+      </div>
+      {dialog && (
+        <Editor
+          {...dialog}
+          {...{ video, authors, Cover, done }}
+          close={() => edit(null)}
+        />
       )}
     </>
   );

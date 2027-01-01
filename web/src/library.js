@@ -83,7 +83,7 @@ export function matches(author, query, video) {
 export function selectVideos(videos, lists, { page, value }) {
   switch (page) {
     case "channel":
-      return videos.filter((v) => v.channel.username.toLowerCase() === value);
+      return videos.filter((v) => v.author === value);
     case "subscriptions":
       return videos.filter((v) => lists.subscriptions.includes(v.author));
     case "tag":

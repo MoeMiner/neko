@@ -252,7 +252,7 @@ export default function Watch({
           >
             {v.description}
           </p>
-          {(v.description.length > 90 ||
+          {(v.description.length > 36 ||
             v.description.split("\n").length > 3) && (
             <button
               className="mt-1 font-bold"
@@ -267,7 +267,7 @@ export default function Watch({
       </article>
       {suggestions.length > 0 && (
         <aside className="min-w-0">
-          <h2 className="mb-4 text-lg font-semibold">接下来播放</h2>
+          <h2 className="mb-4 text-lg font-semibold">相关推荐</h2>
           {suggestions.map((video) => (
             <VideoCard key={video.id} video={video} compact />
           ))}

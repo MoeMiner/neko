@@ -157,7 +157,11 @@ export function Browse({
     : search
       ? authors.filter((a) => matches(a, value))
       : [];
-  const rows = selectVideos(videos, lists, route);
+  const rows = selectVideos(
+    videos,
+    lists,
+    author ? { page, value: author.id } : route,
+  );
   if ((page === "channel" && !author) || page === "missing" || page === "watch")
     return (
       <Empty title="找不到这个页面">

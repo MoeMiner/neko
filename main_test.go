@@ -46,3 +46,22 @@ func TestAdminActionsRequireAdminSession(t *testing.T) {
 		}
 	}
 }
+
+func TestChallengeIsolation(t *testing.T) {
+	s := server{challenges: map[string]challenge{}}
+	issue := func(ip string) int {
+		r := httptest.NewRequest("POST", "/challenge", nil)
+		r.RemoteAddr = ip + ":12345"
+		w := httptest.NewRecorder()
+		s.auth(w, r)
+		return w.Code
+	}
+	for range 32 {
+		if issue("192.0.2.1") != 200 {
+			t.Fatal("expected challenge")
+		}
+	}
+	if issue("192.0.2.1") != 429 || issue("192.0.2.2") != 200 {
+		t.Fatal("pending challenges must be limited per IP")
+	}
+}
